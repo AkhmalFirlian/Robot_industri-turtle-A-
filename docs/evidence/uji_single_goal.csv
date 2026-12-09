@@ -1,0 +1,2 @@
+goal,x,y,yaw_rad,status,duration_s,path_length_m,straight_distance_m,message
+RViz,1.5,-1.5,0.0,SUCCEEDED,33.15,4.11,4.0,reached with final yaw
