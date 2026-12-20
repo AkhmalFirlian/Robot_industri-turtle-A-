@@ -132,26 +132,59 @@ Kalau RViz tidak perlu: `rviz:=false`.
 >   waypoints_file:="$PWD/src/tb3_astar_nav/config/waypoints_demo.csv"
 > ```
 
-### 4.2 Manual (terminal terpisah)
+### 4.2 Manual (3 terminal) — buka peta → rekam → jalankan misi
 
-**Terminal 1 — Gazebo**
+Alur ini sama persis dengan [`LANGKAH_MENJALANKAN.md`](LANGKAH_MENJALANKAN.md).
+Di **setiap terminal baru**, jalankan `cd` + `source env.sh` lebih dulu.
+
+**Terminal 1 — buka peta + simulasi + RViz**
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-source ~/turtlebot3_ws/install/setup.bash
-export TURTLEBOT3_MODEL=burger
-ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py
+cd ~/Documents/tugas\ robot
+source env.sh
+
+ros2 launch tb3_astar_nav astar_nav.launch.py sim:=true
 ```
 
-**Terminal 2 — A\* navigator + RViz**
+Tunggu sampai peta, robot, dan laser tampil di RViz (`Fixed Frame = map`).
+
+**Terminal 2 — rekam 4 waypoint**
 
 ```bash
-source /opt/ros/jazzy/setup.bash
-source ~/turtlebot3_ws/install/setup.bash
-source install/setup.bash
+cd ~/Documents/tugas\ robot
+source env.sh
+
+ros2 run tb3_astar_nav record_waypoints --ros-args \
+  -p output_file:=$HOME/multi_goal_02/waypoints.csv \
+  -p target_count:=4
+```
+
+Di RViz: pilih tool **Publish Point**, klik 4 titik di area putih peta
+(P1..P4). Setelah klik ke-4, CSV otomatis tersimpan.
+
+**Tutup Terminal 1 dan Terminal 2** dengan `Ctrl+C`.
+
+**Terminal 3 — jalankan misi waypoint**
+
+```bash
+cd ~/Documents/tugas\ robot
+source env.sh
+
 ros2 launch tb3_astar_nav astar_nav.launch.py \
-  sim:=false publish_static_tf:=true rviz:=true
+  sim:=true autostart:=true \
+  waypoints_file:=$HOME/multi_goal_02/waypoints.csv
 ```
+
+Robot otomatis menghitung lintasan A* dan bergerak P1 → P2 → P3 → P4.
+
+| Terminal | Peran | Butuh | Menghasilkan |
+|---|---|---|---|
+| 1 | Dunia Gazebo + peta + TF + RViz | — | `/map`, `/scan`, `/odom`, tampilan RViz |
+| 2 | Perekam klik RViz | Terminal 1 | `~/multi_goal_02/waypoints.csv` |
+| 3 | Penjalan misi | CSV dari Terminal 2 | gerakan robot + `astar_mission_log_*.csv` |
+
+> Jangan jalankan Terminal 1 dan Terminal 3 bersamaan — keduanya menyalakan
+> Gazebo dan TF yang sama. Tutup Terminal 1 dulu sebelum membuka Terminal 3.
 
 ### 4.3 Kirim satu goal (Modul 2)
 
@@ -172,7 +205,7 @@ ros2 topic pub --once /goal_pose geometry_msgs/msg/PoseStamped \
 **Cara A — rekam sendiri lewat RViz**
 
 ```bash
-# Terminal 3 (simulasi + navigator sudah berjalan)
+# Terminal 2
 ros2 run tb3_astar_nav record_waypoints --ros-args \
   -p output_file:=$HOME/multi_goal_02/waypoints.csv \
   -p target_count:=4
